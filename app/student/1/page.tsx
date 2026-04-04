@@ -1,9 +1,11 @@
 'use client';
 
+import { LESSONS } from '@/app/lib/lessons';
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import type { Lang } from '@/app/lib/types';
 
-type Lang = 'en' | 'ar';
+const lessonList = Object.values(LESSONS);
 
 const STRINGS = {
   en: {
@@ -53,37 +55,36 @@ export default function StudentPage() {
   const [studentSettingsEnabled, setStudentSettingsEnabled] = useState<boolean>(false);
   const [showStudentSettings, setShowStudentSettings] = useState<boolean>(false);
   const [draftLanguage, setDraftLanguage] = useState<Lang>('en');
-  const [lessonCompleted, setLessonCompleted] = useState<boolean | null>(null);
-  const [explanationComplete, setExplanationComplete] = useState<boolean>(false);
-  const [questionsComplete, setQuestionsComplete] = useState<boolean>(false);
+  const [ready, setReady] = useState<boolean>(false);
+  const [progress, setProgress] = useState<Record<string, boolean>>({});
 
-  // Only run on client
   useEffect(() => {
     const savedLang = (localStorage.getItem('numo-language') as Lang | null) ?? 'en';
     if (savedLang === 'en' || savedLang === 'ar') setLanguage(savedLang);
 
-    const studentSettingsToggle = localStorage.getItem('numo-student-settings-enabled') === 'true';
+    const studentSettingsToggle =
+      localStorage.getItem('numo-student-settings-enabled') === 'true';
     setStudentSettingsEnabled(studentSettingsToggle);
     setDraftLanguage(savedLang === 'ar' ? 'ar' : 'en');
 
-    const completed = localStorage.getItem("lesson-1-completed") === "true";
-    const explanation = localStorage.getItem("lesson-1-explanation-complete") === "true";
-    const questions = localStorage.getItem("lesson-1-questions-complete") === "true";
-
-    setLessonCompleted(completed);
-    setExplanationComplete(explanation);
-    setQuestionsComplete(questions);
+    const prog: Record<string, boolean> = {};
+    lessonList.forEach((lesson) => {
+      prog[lesson.id] =
+        localStorage.getItem(`${lesson.id}-questions-complete`) === 'true';
+    });
+    setProgress(prog);
+    setReady(true);
   }, []);
 
   const t = STRINGS[language];
 
   const handleReset = () => {
-    localStorage.removeItem("lesson-1-completed");
-    localStorage.removeItem("lesson-1-explanation-complete");
-    localStorage.removeItem("lesson-1-questions-complete");
-    setLessonCompleted(false);
-    setExplanationComplete(false);
-    setQuestionsComplete(false);
+    lessonList.forEach((lesson) => {
+      localStorage.removeItem(`${lesson.id}-completed`);
+      localStorage.removeItem(`${lesson.id}-explanation-complete`);
+      localStorage.removeItem(`${lesson.id}-questions-complete`);
+    });
+    setProgress({});
   };
 
   const handleSaveStudentSettings = () => {
@@ -96,8 +97,7 @@ export default function StudentPage() {
     setShowStudentSettings(false);
   };
 
-  // Don't render anything until we know client state
-  if (lessonCompleted === null) return null;
+  if (!ready) return null;
 
   return (
     <div
@@ -118,110 +118,75 @@ export default function StudentPage() {
 
       <main className="w-full max-w-3xl px-6 py-6 flex flex-col gap-8">
         {/* Student Info */}
-        <div className="w-full rounded-2xl bg-white/70 backdrop-blur border border-[#E6DEC7] shadow-sm p-6">
-          <h1 className="text-3xl font-semibold tracking-tight">{t.student}</h1>
-          <p className="text-sm text-[#6b7280] mt-1">{t.age}: 8</p>
+        <div className="w-full rounded-2xl bg-white/70 backdrop-blur border border-[#E6DEC7] shadow-sm p-6 flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight">{t.student}</h1>
+            <p className="text-sm text-[#6b7280] mt-1">{t.age}: 8</p>
+          </div>
+          <button className="rounded-xl border border-[#E6DEC7] bg-white/60 backdrop-blur px-4 py-2 text-sm font-medium text-[#1f2937] shadow-sm hover:shadow-md hover:-translate-y-0.5 transition">
+            🛍️ Shop
+          </button>
         </div>
 
         {/* Lesson Path */}
-        <div className="relative flex flex-col items-center gap-16 w-full rounded-2xl bg-white/60 backdrop-blur border border-[#E6DEC7] shadow-sm p-8">
-          {/* SVG Pathway */}
-          <svg
-            className="absolute inset-0 w-full h-full pointer-events-none"
-            viewBox="0 0 200 1080"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            {/* Solid line: from start to just after current lesson */}
-            <path
-              d="M100 80
-                 C100 200, 50 300, 100 400
-                 S150 600, 100 700"
-              stroke="#6b7280"
-              strokeWidth="4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-            />
-            {/* Dotted line: from after 'Pythagorean theorem' label to end */}
-            <path
-              d="M100 700
-                 S50 860, 100 880"
-              stroke="#6b7280"
-              strokeWidth="4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-              strokeDasharray="8 12"
-            />
-          </svg>
+        <div className="relative flex flex-col items-center gap-10 w-full rounded-2xl bg-white/60 backdrop-blur border border-[#E6DEC7] shadow-sm p-8">
 
-          {/* Completed Section Label */}
-          <div className="w-full -mt-2 flex items-center gap-4 text-sm text-[#4b5563]">
+          {/* Section Label */}
+          <div className="w-full flex items-center gap-4 text-sm text-[#4b5563]">
             <div className="flex-1 h-px bg-[#E6DEC7]" />
             <span className="whitespace-nowrap">{t.completedSection}</span>
             <div className="flex-1 h-px bg-[#E6DEC7]" />
           </div>
 
-          {/* Completed Lesson */}
-          <div className="relative group z-10 -translate-x-8">
-            <div className="w-24 h-24 rounded-full bg-[#CFE0F0] flex items-center justify-center shadow-md ring-1 ring-[#E6DEC7]">
-              <span className="text-3xl font-bold text-[#1f2937]">✓</span>
-            </div>
+          {/* Dynamic Lessons from Library */}
+          {lessonList.map((lesson, index) => {
+            const completed = progress[lesson.id] ?? false;
+            const isEven = index % 2 === 0;
 
-            <div className="absolute left-1/2 top-full mt-4 -translate-x-1/2 w-52 rounded-2xl bg-white/80 backdrop-blur border border-[#E6DEC7] shadow-lg opacity-0 group-hover:opacity-100 transition">
-              <div className="p-3 text-sm text-[#6b7280] text-center">
-                {t.completed}
-              </div>
-            </div>
-          </div>
+            return (
+              <div
+                key={lesson.id}
+                className={`relative group z-10 ${isEven ? '-translate-x-8' : 'translate-x-8'}`}
+              >
+                <Link
+                  href={`/student/1/video?lesson=${lesson.id}`}
+                  className={`w-24 h-24 rounded-full flex items-center justify-center shadow-md ring-1 ring-[#E6DEC7] transition-transform hover:scale-105 hover:shadow-lg ${
+                    completed
+                      ? 'bg-[#CFE0F0] text-[#1f2937]'
+                      : 'bg-[#6E93B8] text-white'
+                  }`}
+                >
+                  <span className="text-3xl font-bold">
+                    {completed ? '✓' : '★'}
+                  </span>
+                </Link>
 
-          {/* Current Lesson */}
-          <div className="relative group z-30 translate-x-6">
-            <Link
-              href="/student/1/video"
-              className="w-24 h-24 rounded-full bg-[#6E93B8] flex items-center justify-center text-white shadow-lg transition-transform hover:shadow-xl hover:scale-105 relative ring-1 ring-[#E6DEC7]"
-            >
-              {!lessonCompleted && <span className="text-3xl">★</span>}
-              {lessonCompleted && <span className="text-3xl">✓</span>}
-
-              {/* Progress Bar Overlay */}
-              <div className="absolute left-1/2 top-full mt-4 -translate-x-1/2 w-60 rounded-2xl bg-white/80 backdrop-blur border border-[#E6DEC7] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
-                <div className="p-4 flex flex-col items-center">
-                  <div className="text-sm font-semibold text-[#1f2937] mb-2 tracking-tight">{t.lessonProgress}</div>
-                  <div className="flex w-full gap-1">
-                    {/* Explanation Segment */}
-                    <div className="flex-1 flex flex-col items-center">
-                      <div className={`w-full h-3 rounded-full ${explanationComplete ? 'bg-[#6E93B8]' : 'bg-[#E6DEC7]/60'}`} />
-                      <span className="text-xs text-[#6b7280] mt-1">{t.explanation}</span>
-                    </div>
-                    {/* Questions Segment */}
-                    <div className="flex-1 flex flex-col items-center">
-                      <div className={`w-full h-3 rounded-full ${questionsComplete ? 'bg-[#6E93B8]' : 'bg-[#E6DEC7]/60'}`} />
-                      <span className="text-xs text-[#6b7280] mt-1">{t.questions}</span>
-                    </div>
+                {/* Lesson tooltip */}
+                <div className="absolute left-1/2 top-full mt-3 -translate-x-1/2 w-52 rounded-2xl bg-white/90 backdrop-blur border border-[#E6DEC7] shadow-lg opacity-0 group-hover:opacity-100 transition pointer-events-none z-50">
+                  <div className="p-3 text-sm text-[#1f2937] text-center font-medium">
+                    {lesson.title[language]}
+                  </div>
+                  <div className="px-3 pb-3 text-xs text-[#6b7280] text-center">
+                    {completed ? t.completed : t.lessonProgress}
                   </div>
                 </div>
               </div>
-            </Link>
-          </div>
+            );
+          })}
 
           {/* Future Section Label */}
-          <div className="w-full relative z-20 bg-transparent py-4 flex items-center gap-4 text-sm text-[#4b5563]">
+          <div className="w-full flex items-center gap-4 text-sm text-[#4b5563]">
             <div className="flex-1 h-px bg-[#E6DEC7]" />
-            <span className="whitespace-nowrap bg-[#F7F4EC] px-3">
-              {t.futureSection}
-            </span>
+            <span className="whitespace-nowrap px-3">{t.futureSection}</span>
             <div className="flex-1 h-px bg-[#E6DEC7]" />
           </div>
 
-          {/* Future Lesson */}
-          <div className="relative group z-10 translate-x-0">
+          {/* Future Lesson placeholder */}
+          <div className="relative group z-10">
             <div className="w-20 h-20 rounded-full bg-[#E6DEC7]/70 text-[#6b7280] flex items-center justify-center text-lg font-semibold ring-1 ring-[#E6DEC7]">
               ○
             </div>
-
-            <div className="absolute left-1/2 top-full mt-4 -translate-x-1/2 w-52 rounded-2xl bg-white/80 backdrop-blur border border-[#E6DEC7] shadow-lg opacity-0 group-hover:opacity-100 transition">
+            <div className="absolute left-1/2 top-full mt-3 -translate-x-1/2 w-52 rounded-2xl bg-white/90 backdrop-blur border border-[#E6DEC7] shadow-lg opacity-0 group-hover:opacity-100 transition pointer-events-none">
               <div className="p-3 text-sm text-[#6b7280] text-center">
                 {t.futureLesson}
               </div>
@@ -231,13 +196,9 @@ export default function StudentPage() {
 
         {/* Bottom Actions */}
         <div className="flex items-center justify-between gap-4">
-          <Link
-            href="/"
-            className="text-sm text-[#6E93B8] hover:underline"
-          >
+          <Link href="/" className="text-sm text-[#6E93B8] hover:underline">
             {t.back}
           </Link>
-
           <button
             onClick={handleReset}
             className="rounded-xl bg-[#6E93B8] text-white px-4 py-2 text-sm font-medium shadow-md hover:shadow-lg hover:brightness-105 active:brightness-95 transition"
@@ -247,6 +208,7 @@ export default function StudentPage() {
         </div>
       </main>
 
+      {/* Student Settings Modal */}
       {showStudentSettings && (
         <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-6">
           <div className="w-full max-w-sm rounded-2xl bg-white/80 backdrop-blur border border-[#E6DEC7] shadow-lg p-6">
