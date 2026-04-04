@@ -1,8 +1,8 @@
 'use client';
 
 import { LESSONS } from '@/app/lib/lessons';
-import Link from "next/link";
-import { useEffect, useState } from "react";
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import type { Lang } from '@/app/lib/types';
 
 const lessonList = Object.values(LESSONS);
@@ -12,14 +12,11 @@ const STRINGS = {
     reset: 'Reset Progress',
     student: 'Sample Student',
     age: 'Age',
-    completedSection: 'Intro to right triangles',
-    lessonProgress: 'Lesson Progress',
-    explanation: 'Explanation',
-    questions: 'Questions',
-    futureSection: 'Pythagorean theorem',
-    futureLesson: 'Future lesson',
+    completedSection: 'Unit 1 — Expressions',
+    futureSection: 'Unit 2 — Equations',
+    futureLesson: 'Coming soon',
     back: '← Back to Students',
-    completed: 'Lesson Complete',
+    completed: 'Completed',
     settings: 'Settings',
     studentSettingsTitle: 'Student Settings',
     studentSettingsDesc: 'Choose your language.',
@@ -27,19 +24,18 @@ const STRINGS = {
     save: 'Save',
     english: 'English',
     arabic: 'العربية',
+    points: 'pts',
+    shop: '🛍️ Shop',
   },
   ar: {
     reset: 'إعادة التقدم',
     student: 'طالب تجريبي',
     age: 'العمر',
-    completedSection: 'مقدمة في المثلثات القائمة',
-    lessonProgress: 'تقدم الدرس',
-    explanation: 'الشرح',
-    questions: 'الأسئلة',
-    futureSection: 'نظرية فيثاغورس',
-    futureLesson: 'درس قادم',
+    completedSection: 'الوحدة 1 — التعابير',
+    futureSection: 'الوحدة 2 — المعادلات',
+    futureLesson: 'قريبًا',
     back: 'رجوع إلى الطلاب ←',
-    completed: 'اكتمل الدرس',
+    completed: 'مكتمل',
     settings: 'الإعدادات',
     studentSettingsTitle: 'إعدادات الطالب',
     studentSettingsDesc: 'اختر لغتك.',
@@ -47,6 +43,8 @@ const STRINGS = {
     save: 'حفظ',
     english: 'الإنجليزية',
     arabic: 'العربية',
+    points: 'نقطة',
+    shop: '🛍️ المتجر',
   },
 };
 
@@ -57,6 +55,7 @@ export default function StudentPage() {
   const [draftLanguage, setDraftLanguage] = useState<Lang>('en');
   const [ready, setReady] = useState<boolean>(false);
   const [progress, setProgress] = useState<Record<string, boolean>>({});
+  const [points, setPoints] = useState<number>(0);
 
   useEffect(() => {
     const savedLang = (localStorage.getItem('numo-language') as Lang | null) ?? 'en';
@@ -73,6 +72,7 @@ export default function StudentPage() {
         localStorage.getItem(`${lesson.id}-questions-complete`) === 'true';
     });
     setProgress(prog);
+    setPoints(parseInt(localStorage.getItem('numo-points') ?? '0', 10));
     setReady(true);
   }, []);
 
@@ -83,8 +83,11 @@ export default function StudentPage() {
       localStorage.removeItem(`${lesson.id}-completed`);
       localStorage.removeItem(`${lesson.id}-explanation-complete`);
       localStorage.removeItem(`${lesson.id}-questions-complete`);
+      localStorage.removeItem(`${lesson.id}-points-earned`);
     });
+    localStorage.removeItem('numo-points');
     setProgress({});
+    setPoints(0);
   };
 
   const handleSaveStudentSettings = () => {
@@ -104,28 +107,34 @@ export default function StudentPage() {
       dir={language === 'ar' ? 'rtl' : 'ltr'}
       className="min-h-screen bg-[#F7F4EC] text-[#1f2937] flex flex-col items-center"
     >
-      {/* Top Actions */}
-      <div className="w-full max-w-3xl px-6 py-4 flex justify-end">
-        {studentSettingsEnabled && (
-          <button
-            onClick={() => setShowStudentSettings(true)}
+      {/* Top bar */}
+      <div className="w-full max-w-3xl px-6 py-4 flex justify-between items-center">
+        <div className="flex items-center gap-2 rounded-xl border border-[#E6DEC7] bg-white/60 backdrop-blur px-4 py-2 text-sm font-semibold text-[#6E93B8] shadow-sm">
+          ⭐ {points} {t.points}
+        </div>
+        <div className="flex items-center gap-3">
+          <Link
+            href="/student/1/shop"
             className="rounded-xl border border-[#E6DEC7] bg-white/60 backdrop-blur px-4 py-2 text-sm font-medium text-[#1f2937] shadow-sm hover:shadow-md hover:-translate-y-0.5 transition"
           >
-            {t.settings}
-          </button>
-        )}
+            {t.shop}
+          </Link>
+          {studentSettingsEnabled && (
+            <button
+              onClick={() => setShowStudentSettings(true)}
+              className="rounded-xl border border-[#E6DEC7] bg-white/60 backdrop-blur px-4 py-2 text-sm font-medium text-[#1f2937] shadow-sm hover:shadow-md hover:-translate-y-0.5 transition"
+            >
+              {t.settings}
+            </button>
+          )}
+        </div>
       </div>
 
-      <main className="w-full max-w-3xl px-6 py-6 flex flex-col gap-8">
+      <main className="w-full max-w-3xl px-6 py-4 flex flex-col gap-8">
         {/* Student Info */}
-        <div className="w-full rounded-2xl bg-white/70 backdrop-blur border border-[#E6DEC7] shadow-sm p-6 flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight">{t.student}</h1>
-            <p className="text-sm text-[#6b7280] mt-1">{t.age}: 8</p>
-          </div>
-          <button className="rounded-xl border border-[#E6DEC7] bg-white/60 backdrop-blur px-4 py-2 text-sm font-medium text-[#1f2937] shadow-sm hover:shadow-md hover:-translate-y-0.5 transition">
-            🛍️ Shop
-          </button>
+        <div className="w-full rounded-2xl bg-white/70 backdrop-blur border border-[#E6DEC7] shadow-sm p-6">
+          <h1 className="text-3xl font-semibold tracking-tight">{t.student}</h1>
+          <p className="text-sm text-[#6b7280] mt-1">{t.age}: 8</p>
         </div>
 
         {/* Lesson Path */}
@@ -138,7 +147,7 @@ export default function StudentPage() {
             <div className="flex-1 h-px bg-[#E6DEC7]" />
           </div>
 
-          {/* Dynamic Lessons from Library */}
+          {/* Dynamic Lessons */}
           {lessonList.map((lesson, index) => {
             const completed = progress[lesson.id] ?? false;
             const isEven = index % 2 === 0;
@@ -161,13 +170,13 @@ export default function StudentPage() {
                   </span>
                 </Link>
 
-                {/* Lesson tooltip */}
-                <div className="absolute left-1/2 top-full mt-3 -translate-x-1/2 w-52 rounded-2xl bg-white/90 backdrop-blur border border-[#E6DEC7] shadow-lg opacity-0 group-hover:opacity-100 transition pointer-events-none z-50">
+                {/* Tooltip */}
+                <div className="absolute left-1/2 top-full mt-3 -translate-x-1/2 w-56 rounded-2xl bg-white/90 backdrop-blur border border-[#E6DEC7] shadow-lg opacity-0 group-hover:opacity-100 transition pointer-events-none z-50">
                   <div className="p-3 text-sm text-[#1f2937] text-center font-medium">
                     {lesson.title[language]}
                   </div>
                   <div className="px-3 pb-3 text-xs text-[#6b7280] text-center">
-                    {completed ? t.completed : t.lessonProgress}
+                    {completed ? `✓ ${t.completed}` : `⭐ +100 ${t.points}`}
                   </div>
                 </div>
               </div>
@@ -181,15 +190,13 @@ export default function StudentPage() {
             <div className="flex-1 h-px bg-[#E6DEC7]" />
           </div>
 
-          {/* Future Lesson placeholder */}
+          {/* Future Lesson */}
           <div className="relative group z-10">
             <div className="w-20 h-20 rounded-full bg-[#E6DEC7]/70 text-[#6b7280] flex items-center justify-center text-lg font-semibold ring-1 ring-[#E6DEC7]">
               ○
             </div>
             <div className="absolute left-1/2 top-full mt-3 -translate-x-1/2 w-52 rounded-2xl bg-white/90 backdrop-blur border border-[#E6DEC7] shadow-lg opacity-0 group-hover:opacity-100 transition pointer-events-none">
-              <div className="p-3 text-sm text-[#6b7280] text-center">
-                {t.futureLesson}
-              </div>
+              <div className="p-3 text-sm text-[#6b7280] text-center">{t.futureLesson}</div>
             </div>
           </div>
         </div>

@@ -1,27 +1,31 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
-
-type Lang = 'en' | 'ar';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useState } from 'react';
+import { LESSONS } from '@/app/lib/lessons';
+import type { Lang } from '@/app/lib/types';
 
 const STRINGS = {
   en: {
-    title: 'Lesson 1: Explanation',
-    placeholder: 'Explanation goes here',
+    explanation: 'Explanation',
     nextUp: 'Next Up: Guided Practice',
     button: 'Go to Practice',
+    noVideo: 'Video coming soon — your teacher will upload it shortly.',
   },
   ar: {
-    title: 'الدرس 1: الشرح',
-    placeholder: 'سيتم عرض الشرح هنا',
+    explanation: 'الشرح',
     nextUp: 'التالي: التدريب الموجه',
     button: 'الانتقال إلى التدريب',
+    noVideo: 'الفيديو قادم قريبًا — سيرفعه معلمك قريبًا.',
   },
 };
 
-export default function VideoPage() {
+function VideoPageContent() {
   const [language, setLanguage] = useState<Lang>('en');
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const lessonId = searchParams.get('lesson') ?? 'lesson-1';
+  const lesson = LESSONS[lessonId];
 
   useEffect(() => {
     const savedLang = (localStorage.getItem('numo-language') as Lang | null) ?? 'en';
@@ -29,13 +33,12 @@ export default function VideoPage() {
   }, []);
 
   const t = STRINGS[language];
-
-  const router = useRouter();
+  const title = lesson?.title[language] ?? lessonId;
 
   const handleNext = useCallback(() => {
-    localStorage.setItem('lesson-1-explanation-complete', 'true');
-    router.push('/student/1/practice');
-  }, [router]);
+    localStorage.setItem(`${lessonId}-explanation-complete`, 'true');
+    router.push(`/student/1/practice?lesson=${lessonId}`);
+  }, [router, lessonId]);
 
   return (
     <div
@@ -43,19 +46,18 @@ export default function VideoPage() {
       className="min-h-screen bg-[#F7F4EC] text-[#1f2937] flex items-center justify-center"
     >
       <main className="w-full max-w-3xl px-8 sm:px-10 py-12 flex flex-col gap-8 rounded-2xl bg-white/70 backdrop-blur border border-[#E6DEC7] shadow-sm">
-        {/* Title */}
-        <h1 className="text-3xl font-semibold tracking-tight">{t.title}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          {title}: {t.explanation}
+        </h1>
 
-        {/* Video */}
-        <div className="w-full rounded-2xl overflow-hidden border border-[#E6DEC7] bg-black">
-          <video
-            src="/content/lesson-1.mp4"
-            controls
-            className="w-full h-full"
-          />
+        <div className="w-full rounded-2xl overflow-hidden border border-[#E6DEC7] bg-black/5 min-h-[240px] flex items-center justify-center">
+          {lesson?.videoUrl ? (
+            <video src={lesson.videoUrl} controls className="w-full h-full" />
+          ) : (
+            <p className="text-[#6b7280] text-sm px-6 py-12 text-center">{t.noVideo}</p>
+          )}
         </div>
 
-        {/* Next Section */}
         <div className="flex flex-col gap-2">
           <span className="text-sm text-[#6b7280]">{t.nextUp}</span>
           <button
@@ -67,5 +69,13 @@ export default function VideoPage() {
         </div>
       </main>
     </div>
+  );
+}
+
+export default function VideoPage() {
+  return (
+    <Suspense>
+      <VideoPageContent />
+    </Suspense>
   );
 }
