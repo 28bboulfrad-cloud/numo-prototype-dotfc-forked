@@ -4,11 +4,24 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+import { LESSONS } from '@/app/lib/lessons';
+import { QUESTIONS } from '@/app/lib/questions';
+
+import { THEMES } from '@/app/lib/themes';
+
+const lessonId = 'lesson-1'; // later from router
+const lesson = LESSONS[lessonId];
+const theme = THEMES[lesson.theme];
+
+const QUESTIONS_LIST = lesson.questionIds.map(
+  (id) => QUESTIONS[id]
+);
+
 type Lang = 'en' | 'ar';
 
 const STRINGS = {
   en: {
-    title: 'Lesson 1: Questions',
+    title: 'Lesson 1: Questions', // Can be removed as title is now dyanmic
     nextUp: 'Next Up: Finish Lesson',
     prev: 'Previous',
     next: 'Next',
@@ -21,7 +34,7 @@ const STRINGS = {
     wrongMovingOn: 'Not quite — moving on.',
   },
   ar: {
-    title: 'الدرس 1: الأسئلة',
+    title: 'الدرس 1: الأسئلة', // Can be removed as title is now dyanmic
     nextUp: 'التالي: إنهاء الدرس',
     prev: 'السابق',
     next: 'التالي',
@@ -35,42 +48,6 @@ const STRINGS = {
   },
 };
 
-type Question = {
-  id: string;
-  imageSrc: string;
-  prompt: { en: string; ar: string };
-  options: { en: string[]; ar: string[] };
-  correctIndex: number;
-};
-
-const QUESTIONS: Question[] = [
-  {
-    id: 'q1',
-    imageSrc: '/content/question-1.png',
-    prompt: {
-      en: 'If a right triangle has legs with the values 6 and 8, what is the value of x (the hypotenuse)?',
-      ar: 'إذا كان للمثلث القائم ضلعان طولهما ٦ و٨، فما قيمة x (الوتر)؟',
-    },
-    options: {
-      en: ['8', '9', '10', '12'],
-      ar: ['٨', '٩', '١٠', '١٢'],
-    },
-    correctIndex: 2,
-  },
-  {
-    id: 'q2',
-    imageSrc: '/content/question-2.png',
-    prompt: {
-      en: 'If a right triangle has legs with the values 9 and 12, what is the value of x (the hypotenuse)?',
-      ar: 'إذا كان للمثلث القائم ضلعان طولهما ٩ و١٢، فما قيمة x (الوتر)؟',
-    },
-    options: {
-      en: ['13', '14', '15', '18'],
-      ar: ['١٣', '١٤', '١٥', '١٨'],
-    },
-    correctIndex: 2,
-  },
-];
 
 export default function GuidedPracticePage() {
   const router = useRouter();
@@ -90,8 +67,8 @@ export default function GuidedPracticePage() {
   const [feedback, setFeedback] = useState<Record<string, 'none' | 'correct' | 'wrong'>>({});
   const [completed, setCompleted] = useState<Record<string, boolean>>({});
 
-  const current = QUESTIONS[currentIndex];
-  const total = QUESTIONS.length;
+  const current = QUESTIONS_LIST[currentIndex];
+  const total = QUESTIONS_LIST.length;
   const selected = answers[current.id];
   const currentAttempts = attempts[current.id] ?? 0;
   const currentFeedback = feedback[current.id] ?? 'none';
@@ -102,14 +79,14 @@ export default function GuidedPracticePage() {
 
   const handleFinishLesson = () => {
     let correct = 0;
-    for (const q of QUESTIONS) {
+    for (const q of QUESTIONS_LIST) {
       if (answers[q.id] === q.correctIndex) correct += 1;
     }
 
-    localStorage.setItem('lesson-1-correct', String(correct));
-    localStorage.setItem('lesson-1-total', String(total));
-    localStorage.setItem('lesson-1-questions-complete', 'true');
-    router.push('/student/1/reward');
+    localStorage.setItem(`${lessonId}-correct`, String(correct));
+    localStorage.setItem(`${lessonId}-total`, String(total));
+    localStorage.setItem(`${lessonId}-questions-complete`, 'true');
+    router.push(`/student/${lessonId}/reward`); // Not sure if this works tbh, if the reward screen stays the same it can just be router.push('/student/1/reward');
   };
 
   const goNext = () => {
@@ -151,7 +128,7 @@ export default function GuidedPracticePage() {
     >
       <main className="w-full max-w-3xl px-8 sm:px-10 py-12 flex flex-col gap-8 rounded-2xl bg-white/70 backdrop-blur border border-[#E6DEC7] shadow-sm">
         {/* Title */}
-        <h1 className="text-3xl font-semibold tracking-tight">{t.title}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">{lesson.title[language]}</h1>
 
         {/* Question Card */}
         <div className="rounded-2xl bg-white/60 backdrop-blur border border-[#E6DEC7] shadow-sm p-6">
